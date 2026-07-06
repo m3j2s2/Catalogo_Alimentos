@@ -6,7 +6,7 @@ import { COLORS } from '@/constants/Colors';
 type ScoreBadgeProps = {
   etiqueta: string;
   calificacion?: string;
-  grande?: boolean;
+  variante?: 'lista' | 'detalle';
 };
 
 function colorCalificacion(calificacion?: string): string {
@@ -20,50 +20,74 @@ function colorCalificacion(calificacion?: string): string {
   }
 }
 
-export const ScoreBadge: FC<ScoreBadgeProps> = ({ etiqueta, calificacion, grande = false }) => {
+export const ScoreBadge: FC<ScoreBadgeProps> = ({ etiqueta, calificacion, variante = 'lista' }) => {
   const color = colorCalificacion(calificacion);
   const texto = calificacion?.toUpperCase() ?? '?';
 
-  return (
-    <View style={styles.contenedor}>
-      <Text style={[styles.etiqueta, grande && styles.etiquetaGrande]}>{etiqueta}</Text>
-      <View style={[styles.badge, { backgroundColor: color }, grande && styles.badgeGrande]}>
-        <Text style={[styles.letra, grande && styles.letraGrande]}>{texto}</Text>
+  if (variante === 'detalle') {
+    return (
+      <View style={styles.contenedorDetalle}>
+        <Text style={styles.etiquetaDetalle}>{etiqueta}</Text>
+        <View style={[styles.badgeDetalle, { backgroundColor: color }]}>
+          <Text style={styles.letraDetalle}>{texto}</Text>
+        </View>
       </View>
+    );
+  }
+
+  return (
+    <View style={[styles.pillLista, { backgroundColor: color }]}>
+      <Text style={styles.etiquetaLista}>{etiqueta}</Text>
+      <Text style={styles.letraLista}>{texto}</Text>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  contenedor: {
-    alignItems: 'center',
-    gap: 2,
-  },
-  etiqueta: {
-    fontSize: 7,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-    letterSpacing: 0.4,
-  },
-  etiquetaGrande: {
-    fontSize: 10,
-  },
-  badge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  badgeGrande: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+  // lista variant
+  pillLista: {
     borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    alignItems: 'flex-start',
+    minWidth: 72,
   },
-  letra: {
+  etiquetaLista: {
+    fontSize: 8,
+    fontWeight: '700',
+    color: '#fff',
+    letterSpacing: 0.3,
+    opacity: 0.9,
+  },
+  letraLista: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#fff',
+    marginTop: 1,
+  },
+
+  // detalle variant
+  contenedorDetalle: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  etiquetaDetalle: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+    letterSpacing: 0.3,
+    textAlign: 'center',
+  },
+  badgeDetalle: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  letraDetalle: {
     color: '#fff',
     fontWeight: '800',
-    fontSize: 11,
-  },
-  letraGrande: {
-    fontSize: 20,
+    fontSize: 22,
   },
 });

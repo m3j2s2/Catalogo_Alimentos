@@ -20,14 +20,16 @@ export const ProductCard: FC<ProductCardProps> = ({ producto }) => {
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.tarjeta, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.tarjeta, pressed && { opacity: 0.75 }]}
       onPress={() => router.push(buildRoute(ROUTES.ficha, { id: producto.code }))}
     >
       <View style={styles.contenedorImagen}>
         {imagen ? (
           <Image source={{ uri: imagen }} style={styles.imagen} contentFit="contain" />
         ) : (
-          <View style={styles.imagenFallback} />
+          <View style={styles.imagenFallback}>
+            <Text style={styles.iconoFallback}>🍽️</Text>
+          </View>
         )}
       </View>
 
@@ -35,8 +37,12 @@ export const ProductCard: FC<ProductCardProps> = ({ producto }) => {
         <Text style={styles.nombre} numberOfLines={2}>{nombre}</Text>
         {!!marca && <Text style={styles.marca}>{marca}</Text>}
         <View style={styles.puntuaciones}>
-          <ScoreBadge etiqueta="NUTRI-SCORE" calificacion={producto.nutriscore_grade} />
-          <ScoreBadge etiqueta="ECO-SCORE" calificacion={producto.ecoscore_grade} />
+          {producto.nutriscore_grade && (
+            <ScoreBadge etiqueta="NUTRI-SCORE" calificacion={producto.nutriscore_grade} />
+          )}
+          {producto.ecoscore_grade && (
+            <ScoreBadge etiqueta="ECO-SCORE" calificacion={producto.ecoscore_grade} />
+          )}
         </View>
       </View>
 
@@ -51,17 +57,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.white,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    gap: 12,
+    gap: 14,
   },
   contenedorImagen: {
-    width: 64,
-    height: 64,
+    width: 88,
+    height: 88,
     backgroundColor: '#F5F5F5',
-    borderRadius: 8,
+    borderRadius: 10,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   imagen: {
     width: '100%',
@@ -69,27 +77,34 @@ const styles = StyleSheet.create({
   },
   imagenFallback: {
     flex: 1,
-    backgroundColor: '#E0E0E0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#EFEFEF',
+    width: '100%',
+  },
+  iconoFallback: {
+    fontSize: 28,
+    opacity: 0.4,
   },
   info: {
     flex: 1,
-    gap: 3,
+    gap: 4,
   },
   nombre: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
     color: COLORS.text,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   marca: {
     fontSize: 10,
     color: COLORS.textSecondary,
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
   puntuaciones: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: 8,
+    marginTop: 6,
   },
   chevron: {
     fontSize: 26,

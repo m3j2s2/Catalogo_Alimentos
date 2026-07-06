@@ -8,8 +8,10 @@ export function useProductos(opciones: Omit<OpcionesProducto, 'page'>) {
     queryKey: ['productos', opciones],
     queryFn: ({ pageParam }) => buscarProductos({ ...opciones, page: pageParam }),
     initialPageParam: 1,
-    getNextPageParam: (ultimaPagina, _paginas, ultimoParam) =>
-      ultimaPagina.productos.length > 0 ? ultimoParam + 1 : undefined,
+    getNextPageParam: (ultimaPagina, todasPaginas, ultimoParam) => {
+      const cargados = todasPaginas.flatMap(p => p.productos).length;
+      return cargados < ultimaPagina.total ? ultimoParam + 1 : undefined;
+    },
     staleTime: 2_000,
   });
 }

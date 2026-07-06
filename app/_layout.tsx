@@ -27,6 +27,7 @@ export default function RootLayout() {
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="product/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="scanner" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         </Stack>
       </FavoritosProvider>
     </QueryClientProvider>

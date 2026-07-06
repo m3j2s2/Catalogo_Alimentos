@@ -2,9 +2,7 @@ import type { ComponentProps } from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/src/hooks/useColorScheme';
-import { useClientOnlyValue } from '@/src/hooks/useClientOnlyValue';
+import { COLORS } from '@/constants/Colors';
 
 type NombreIcono = ComponentProps<typeof Ionicons>['name'];
 
@@ -13,24 +11,28 @@ function IconoTab({ nombre, color, size }: { nombre: NombreIcono; color: string;
 }
 
 export default function TabLayout() {
-  const esquemaColor = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[esquemaColor].tint,
-        headerShown: useClientOnlyValue(false, true),
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: '#AAAAAA',
+        headerShown: false,
         tabBarStyle: {
-          backgroundColor: Colors[esquemaColor === 'dark' ? 'dark' : 'light'].background,
-          borderTopColor: '#E0E0E0',
+          backgroundColor: COLORS.white,
+          borderTopColor: COLORS.border,
+          paddingBottom: 4,
+        },
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: '600',
+          letterSpacing: 0.5,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Inicio',
-          headerShown: false,
+          title: 'HOME',
           tabBarIcon: ({ color, size }) => (
             <IconoTab nombre="home" color={color} size={size} />
           ),
@@ -39,22 +41,16 @@ export default function TabLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          title: 'Buscar',
-          headerShown: false,
+          title: 'SEARCH',
           tabBarIcon: ({ color, size }) => (
             <IconoTab nombre="search" color={color} size={size} />
           ),
         }}
       />
+      {/* favorites route exists but no tab entry */}
       <Tabs.Screen
         name="favorites"
-        options={{
-          title: 'Favoritos',
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <IconoTab nombre="heart" color={color} size={size} />
-          ),
-        }}
+        options={{ href: null }}
       />
     </Tabs>
   );

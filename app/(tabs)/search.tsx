@@ -4,34 +4,49 @@ import {
   StyleSheet, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS } from '@/constants/Colors';
 import { ProductCard } from '@/src/components/ProductCard';
 import { useProductos } from '@/src/hooks/useProductos';
+import { buildRoute, ROUTES } from '@/src/navigation';
 
 const ETIQUETAS_FILTRO: Record<string, string> = {
-  'Orgánico':      'organic',
-  'Vegano':        'vegan',
-  'Vegetariano':   'vegetarian',
-  'Sin gluten':    'gluten-free',
-  'Sin azúcar':    'no-added-sugar',
+  'organic':        'organic',
+  'vegan':          'vegan',
+  'vegetarian':     'vegetarian',
+  'gluten-free':    'gluten-free',
+  'no-added-sugar': 'no-added-sugar',
+  'fair-trade':     'fair-trade',
+  'lactose-free':   'lactose-free',
+  'palm-oil-free':  'palm-oil-free',
+  'high-fiber':     'high-fiber',
+  'low-fat':        'low-fat',
 };
 
-const FILTROS = ['Todos', ...Object.keys(ETIQUETAS_FILTRO)];
+const FILTROS = ['all', ...Object.keys(ETIQUETAS_FILTRO)];
+
+function esCodigoBarras(texto: string): boolean {
+  return /^\d{8,14}$/.test(texto.trim());
+}
 
 export default function PantallaBuscar() {
+  const router = useRouter();
   const params = useLocalSearchParams<{
     query?: string;
     category?: string;
     brand?: string;
+    label?: string;
   }>();
 
+  const filtroInicial = params.label && ETIQUETAS_FILTRO[params.label] ? params.label : 'all';
+
   const [texto, setTexto] = useState(params.query ?? '');
-  const [filtroActivo, setFiltroActivo] = useState('Todos');
+  const [filtroActivo, setFiltroActivo] = useState(filtroInicial);
   const [queryActual, setQueryActual] = useState(params.query ?? '');
 
-  const etiquetaTag = filtroActivo === 'Todos' ? undefined : ETIQUETAS_FILTRO[filtroActivo];
+  const etiquetaTag = filtroActivo === 'all' ? undefined : ETIQUETAS_FILTRO[filtroActivo];
 
   const { data, isFetching, isError, isFetchingNextPage, fetchNextPage, hasNextPage } = useProductos({
     query: queryActual || undefined,
@@ -47,15 +62,16 @@ export default function PantallaBuscar() {
     ? params.brand
     : params.category
       ? params.category.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-      : queryActual || 'Todos los alimentos';
+      : queryActual || 'All Foods';
 
   function handleSubmit() {
-    setFiltroActivo('Todos');
-    setQueryActual(texto);
-  }
-
-  function handleFiltro(filtro: string) {
-    setFiltroActivo(filtro);
+    const trimmed = texto.trim();
+    if (esCodigoBarras(trimmed)) {
+      router.push(buildRoute(ROUTES.ficha, { id: trimmed }));
+      return;
+    }
+    setFiltroActivo('all');
+    setQueryActual(trimmed);
   }
 
   function handleCargarMas() {
@@ -64,24 +80,37 @@ export default function PantallaBuscar() {
 
   return (
     <SafeAreaView style={styles.contenedor} edges={['top']}>
-      {/* Encabezado */}
+
+      {/* Barra superior */}
+      <View style={styles.barraTop}>
+        <Text style={styles.marcaApp}>Digital Epicurean</Text>
+      </View>
+
+      {/* Encabezado con título y contador */}
       <View style={styles.encabezado}>
         <Text style={styles.titulo} numberOfLines={1}>{tituloPantalla}</Text>
-        <Text style={styles.contador}>{total.toLocaleString()} PRODUCTOS ENCONTRADOS</Text>
+        <Text style={styles.contador}>{total.toLocaleString()} ITEMS FOUND</Text>
       </View>
 
       {/* Barra de búsqueda */}
       <View style={styles.filaBusqueda}>
-        <Text style={styles.iconoBusqueda}>🔍</Text>
+        <Ionicons name="search" size={16} color="#AAAAAA" />
         <TextInput
           style={styles.inputBusqueda}
-          placeholder="Buscar jugos, gaseosas, tés..."
+          placeholder="Search by name, brand, code..."
           placeholderTextColor="#AAAAAA"
           value={texto}
           onChangeText={setTexto}
           onSubmitEditing={handleSubmit}
           returnKeyType="search"
+          keyboardType="default"
         />
+        <Pressable
+          style={({ pressed }) => [styles.botonCamara, pressed && { opacity: 0.7 }]}
+          onPress={() => router.push('/scanner')}
+        >
+          <Ionicons name="barcode-outline" size={22} color={COLORS.primary} />
+        </Pressable>
       </View>
 
       {/* Chips de filtro */}
@@ -99,7 +128,7 @@ export default function PantallaBuscar() {
               filtroActivo === filtro && styles.chipFiltroActivo,
               pressed && { opacity: 0.7 },
             ]}
-            onPress={() => handleFiltro(filtro)}
+            onPress={() => setFiltroActivo(filtro)}
           >
             <Text style={[styles.textoFiltro, filtroActivo === filtro && styles.textoFiltroActivo]}>
               {filtro}
@@ -108,15 +137,16 @@ export default function PantallaBuscar() {
         ))}
       </ScrollView>
 
-      {/* Lista de productos */}
+      {/* Lista */}
       {isError && productos.length === 0 ? (
         <View style={styles.estadoCarga}>
-          <Text style={styles.textoCarga}>No se pudo cargar. Revisá tu conexión.</Text>
+          <Ionicons name="cloud-offline-outline" size={40} color={COLORS.border} />
+          <Text style={styles.textoCarga}>Could not load. Check your connection.</Text>
         </View>
       ) : (isFetching || data === undefined) && productos.length === 0 ? (
         <View style={styles.estadoCarga}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.textoCarga}>Buscando productos...</Text>
+          <Text style={styles.textoCarga}>Loading products...</Text>
         </View>
       ) : (
         <FlatList
@@ -129,11 +159,14 @@ export default function PantallaBuscar() {
           ListFooterComponent={
             isFetchingNextPage
               ? <ActivityIndicator style={styles.spinner} color={COLORS.primary} />
-              : null
+              : !hasNextPage && productos.length > 0
+                ? <Text style={styles.finResultados}>— fin de resultados —</Text>
+                : null
           }
           ListEmptyComponent={
             <View style={styles.vacio}>
-              <Text style={styles.textoVacio}>No se encontraron productos</Text>
+              <Ionicons name="search-outline" size={40} color={COLORS.border} />
+              <Text style={styles.textoVacio}>No products found</Text>
             </View>
           }
         />
@@ -147,16 +180,33 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+
+  // Barra superior
+  barraTop: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 8,
+    backgroundColor: COLORS.white,
+  },
+  marcaApp: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.primary,
+    letterSpacing: 0.2,
+  },
+
+  // Encabezado con título
   encabezado: {
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 14,
     paddingBottom: 10,
     backgroundColor: COLORS.white,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
   titulo: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '700',
     color: COLORS.text,
     textTransform: 'capitalize',
@@ -164,9 +214,12 @@ const styles = StyleSheet.create({
   contador: {
     fontSize: 11,
     color: COLORS.textSecondary,
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
     marginTop: 2,
+    textTransform: 'uppercase',
   },
+
+  // Búsqueda
   filaBusqueda: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -179,15 +232,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     gap: 8,
   },
-  iconoBusqueda: {
-    fontSize: 16,
-  },
   inputBusqueda: {
     flex: 1,
     height: 44,
     fontSize: 14,
     color: COLORS.text,
   },
+  botonCamara: {
+    padding: 4,
+  },
+
+  // Filtros
   scrollFiltros: {
     flexGrow: 0,
     flexShrink: 0,
@@ -200,7 +255,7 @@ const styles = StyleSheet.create({
   },
   chipFiltro: {
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#CCCCCC',
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 6,
@@ -211,22 +266,33 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   textoFiltro: {
-    fontSize: 13,
+    fontSize: 12,
     color: COLORS.textSecondary,
   },
   textoFiltroActivo: {
     color: '#fff',
     fontWeight: '600',
   },
+
+  // Lista
   lista: {
     flex: 1,
+    backgroundColor: COLORS.white,
   },
   spinner: {
     padding: 16,
   },
+  finResultados: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    paddingVertical: 24,
+    letterSpacing: 0.5,
+  },
   vacio: {
-    padding: 40,
+    padding: 48,
     alignItems: 'center',
+    gap: 12,
   },
   textoVacio: {
     fontSize: 15,

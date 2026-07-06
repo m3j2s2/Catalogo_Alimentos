@@ -5,6 +5,7 @@ import {
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS } from '@/constants/Colors';
 import { ScoreBadge } from '@/src/components/ScoreBadge';
@@ -43,10 +44,10 @@ function EstadoError({ onVolver }: { onVolver: () => void }) {
   return (
     <SafeAreaView style={styles.contenedor} edges={['top']}>
       <Pressable style={styles.botonVolver} onPress={onVolver}>
-        <Text style={styles.iconoVolver}>←</Text>
+        <Ionicons name="arrow-back" size={22} color={COLORS.text} />
       </Pressable>
       <View style={styles.centrado}>
-        <Text style={styles.textoError}>Producto no encontrado</Text>
+        <Text style={styles.textoError}>Product not found</Text>
       </View>
     </SafeAreaView>
   );
@@ -62,11 +63,12 @@ export default function PantallaProducto() {
   if (!producto) return <EstadoError onVolver={() => router.back()} />;
 
   const imagen = producto.image_front_url || producto.image_url;
-  const nombre = producto.product_name || 'Producto desconocido';
+  const nombre = producto.product_name || 'Unknown product';
   const marca = producto.brands?.split(',')[0]?.trim() ?? '';
   const favorito = esFavorito(producto.code);
   const n: Nutrientes = producto.nutriments ?? {};
-  const kcal = n['energy-kcal_100g'] ?? (n.energy_100g ? n.energy_100g / 4.184 : undefined);
+  const kj = n.energy_100g;
+  const kcal = n['energy-kcal_100g'] ?? (kj ? Math.round(kj / 4.184) : undefined);
 
   const listaAlergenos = producto.allergens
     ?.replace(/en:/g, '')
@@ -87,67 +89,78 @@ export default function PantallaProducto() {
       {/* Barra superior */}
       <View style={styles.barraTop}>
         <Pressable onPress={() => router.back()} style={styles.botonVolver}>
-          <Text style={styles.iconoVolver}>←</Text>
+          <Ionicons name="arrow-back" size={22} color={COLORS.text} />
         </Pressable>
         <Text style={styles.marcaTop}>Digital Epicurean</Text>
-        <Pressable
-          onPress={() => favorito ? quitarFavorito(producto.code) : agregarFavorito(producto)}
-        >
-          <Text style={[styles.iconoCorazon, favorito && styles.corazonActivo]}>
-            {favorito ? '♥' : '♡'}
-          </Text>
-        </Pressable>
+        <View style={styles.botonVolver} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Imagen del producto */}
+        {/* Imagen hero con fondo de color */}
         <View style={styles.contenedorImagen}>
           {imagen ? (
             <Image source={{ uri: imagen }} style={styles.imagenProducto} contentFit="contain" />
           ) : (
-            <View style={styles.imagenFallback} />
+            <View style={styles.imagenFallback}>
+              <Text style={styles.iconoFallback}>🍽️</Text>
+            </View>
           )}
+          {/* Botón favorito flotante */}
+          <Pressable
+            style={[styles.fabCorazon, favorito && styles.fabCorazonActivo]}
+            onPress={() => favorito ? quitarFavorito(producto.code) : agregarFavorito(producto)}
+          >
+            <Ionicons
+              name={favorito ? 'heart' : 'heart-outline'}
+              size={22}
+              color={favorito ? COLORS.white : COLORS.primary}
+            />
+          </Pressable>
         </View>
 
         <View style={styles.contenido}>
-          {/* Nombre y marca */}
-          <Text style={styles.nombreProducto}>{nombre}</Text>
+          {/* Marca y nombre */}
           {!!marca && <Text style={styles.marcaProducto}>{marca.toUpperCase()}</Text>}
+          <Text style={styles.nombreProducto}>{nombre}</Text>
 
           {/* Puntuaciones */}
           <View style={styles.filaPuntuaciones}>
-            <ScoreBadge etiqueta="NUTRI-SCORE" calificacion={producto.nutriscore_grade} grande />
-            <ScoreBadge etiqueta="ECO-SCORE" calificacion={producto.ecoscore_grade} grande />
+            {producto.nutriscore_grade && (
+              <ScoreBadge etiqueta="NUTRI-SCORE" calificacion={producto.nutriscore_grade} variante="detalle" />
+            )}
             {producto.nova_group != null && (
-              <ScoreBadge etiqueta="NOVA" calificacion={String(producto.nova_group)} grande />
+              <ScoreBadge etiqueta="NOVA GROUP" calificacion={String(producto.nova_group)} variante="detalle" />
+            )}
+            {producto.ecoscore_grade && (
+              <ScoreBadge etiqueta="ECO-SCORE" calificacion={producto.ecoscore_grade} variante="detalle" />
             )}
           </View>
 
-          {/* Resumen de macros */}
-          {(kcal || n.fat_100g || n.carbohydrates_100g || n.proteins_100g) ? (
+          {/* Macros en pills */}
+          {(kj || kcal || n.fat_100g || n.proteins_100g) ? (
             <View style={styles.filaMacros}>
-              {kcal != null && (
-                <View style={styles.macro}>
-                  <Text style={styles.valorMacro}>{Math.round(kcal)}</Text>
-                  <Text style={styles.etiquetaMacro}>kcal</Text>
+              {kj != null && (
+                <View style={styles.pillMacro}>
+                  <Text style={styles.etiquetaMacro}>ENERGY</Text>
+                  <Text style={styles.valorMacro}>{Math.round(kj)} kJ</Text>
+                </View>
+              )}
+              {kcal != null && kj == null && (
+                <View style={styles.pillMacro}>
+                  <Text style={styles.etiquetaMacro}>ENERGY</Text>
+                  <Text style={styles.valorMacro}>{Math.round(kcal)} kcal</Text>
                 </View>
               )}
               {n.fat_100g != null && (
-                <View style={styles.macro}>
+                <View style={styles.pillMacro}>
+                  <Text style={styles.etiquetaMacro}>FAT</Text>
                   <Text style={styles.valorMacro}>{n.fat_100g.toFixed(1)}g</Text>
-                  <Text style={styles.etiquetaMacro}>Grasas</Text>
-                </View>
-              )}
-              {n.carbohydrates_100g != null && (
-                <View style={styles.macro}>
-                  <Text style={styles.valorMacro}>{n.carbohydrates_100g.toFixed(1)}g</Text>
-                  <Text style={styles.etiquetaMacro}>Carbos</Text>
                 </View>
               )}
               {n.proteins_100g != null && (
-                <View style={styles.macro}>
+                <View style={styles.pillMacro}>
+                  <Text style={styles.etiquetaMacro}>PROTEIN</Text>
                   <Text style={styles.valorMacro}>{n.proteins_100g.toFixed(1)}g</Text>
-                  <Text style={styles.etiquetaMacro}>Proteína</Text>
                 </View>
               )}
             </View>
@@ -158,7 +171,7 @@ export default function PantallaProducto() {
           {/* Ingredientes */}
           {!!producto.ingredients_text && (
             <View style={styles.bloque}>
-              <Text style={styles.tituloBloque}>🌿 Ingredientes</Text>
+              <Text style={styles.tituloBloque}>🌿 Ingredients</Text>
               <Text style={styles.textoBloque}>{producto.ingredients_text}</Text>
             </View>
           )}
@@ -166,24 +179,24 @@ export default function PantallaProducto() {
           {/* Alérgenos */}
           {listaAlergenos.length > 0 && (
             <View style={styles.cajaAlergenos}>
-              <Text style={styles.tituloAlergenos}>⚠ Alérgenos</Text>
-              <Text style={styles.textoAlergenos}>{listaAlergenos.join(', ')}</Text>
+              <Text style={styles.tituloAlergenos}>⚠ ALLERGEN INFORMATION</Text>
+              <Text style={styles.textoAlergenos}>{listaAlergenos.join(', ')}.</Text>
             </View>
           )}
 
           {/* Tabla nutricional */}
           {Object.values(n).some(v => v != null) && (
             <View style={styles.bloque}>
-              <Text style={styles.tituloBloque}>Valores Nutricionales (por 100g)</Text>
+              <Text style={styles.tituloBloque}>Nutritional Values (per 100ml)</Text>
               <View style={styles.tablaNutricional}>
-                <FilaNutriente etiqueta="Energía" valor={kcal} unidad=" kcal" />
-                <FilaNutriente etiqueta="Grasas" valor={n.fat_100g} unidad="g" />
-                <FilaNutriente etiqueta="de las cuales saturadas" valor={n['saturated-fat_100g']} unidad="g" sangria />
-                <FilaNutriente etiqueta="Carbohidratos" valor={n.carbohydrates_100g} unidad="g" />
-                <FilaNutriente etiqueta="de los cuales azúcares" valor={n.sugars_100g} unidad="g" sangria />
-                <FilaNutriente etiqueta="Fibra" valor={n.fiber_100g} unidad="g" />
-                <FilaNutriente etiqueta="Proteína" valor={n.proteins_100g} unidad="g" />
-                <FilaNutriente etiqueta="Sal" valor={n.salt_100g} unidad="g" />
+                <FilaNutriente etiqueta="Energy" valor={kcal} unidad=" kcal" />
+                <FilaNutriente etiqueta="Fat" valor={n.fat_100g} unidad="g" />
+                <FilaNutriente etiqueta="— of which saturates" valor={n['saturated-fat_100g']} unidad="g" sangria />
+                <FilaNutriente etiqueta="Carbohydrate" valor={n.carbohydrates_100g} unidad="g" />
+                <FilaNutriente etiqueta="— of which sugars" valor={n.sugars_100g} unidad="g" sangria />
+                <FilaNutriente etiqueta="Fibre" valor={n.fiber_100g} unidad="g" />
+                <FilaNutriente etiqueta="Protein" valor={n.proteins_100g} unidad="g" />
+                <FilaNutriente etiqueta="Salt" valor={n.salt_100g} unidad="g" />
               </View>
             </View>
           )}
@@ -191,7 +204,7 @@ export default function PantallaProducto() {
           {/* Categorías */}
           {listaCategorias.length > 0 && (
             <View style={styles.bloque}>
-              <Text style={styles.tituloBloque}>Categorías</Text>
+              <Text style={styles.tituloBloque}>Categories</Text>
               <View style={styles.filaEtiquetas}>
                 {listaCategorias.map(cat => (
                   <View key={cat} style={styles.chipEtiqueta}>
@@ -205,7 +218,7 @@ export default function PantallaProducto() {
           {/* Etiquetas */}
           {!!producto.labels && (
             <View style={styles.bloque}>
-              <Text style={styles.tituloBloque}>Etiquetas</Text>
+              <Text style={styles.tituloBloque}>Labels</Text>
               <View style={styles.filaEtiquetas}>
                 {producto.labels.split(',').map(l => l.trim()).filter(Boolean).map(label => (
                   <View key={label} style={styles.chipEtiqueta}>
@@ -231,6 +244,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  // Barra superior
   barraTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -242,82 +257,107 @@ const styles = StyleSheet.create({
   botonVolver: {
     padding: 4,
   },
-  iconoVolver: {
-    fontSize: 22,
-    color: COLORS.text,
-  },
   marcaTop: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    letterSpacing: 0.4,
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.primary,
+    letterSpacing: 0.2,
   },
-  iconoCorazon: {
-    fontSize: 24,
-    color: COLORS.border,
-  },
-  corazonActivo: {
-    color: '#E74C3C',
-  },
+
+  // Imagen hero
   contenedorImagen: {
-    height: 260,
-    backgroundColor: '#F8F8F8',
+    height: 280,
+    backgroundColor: '#E07060',
     alignItems: 'center',
     justifyContent: 'center',
   },
   imagenProducto: {
-    width: '80%',
-    height: '100%',
+    width: '75%',
+    height: '90%',
   },
   imagenFallback: {
-    width: 160,
-    height: 160,
-    backgroundColor: '#E0E0E0',
-    borderRadius: 12,
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  iconoFallback: {
+    fontSize: 64,
+    opacity: 0.5,
+  },
+  fabCorazon: {
+    position: 'absolute',
+    bottom: 16,
+    right: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: COLORS.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  fabCorazonActivo: {
+    backgroundColor: COLORS.primary,
+  },
+
+  // Contenido
   contenido: {
     padding: 20,
   },
-  nombreProducto: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: COLORS.text,
-    lineHeight: 28,
-  },
   marcaProducto: {
     fontSize: 12,
-    color: COLORS.textSecondary,
-    letterSpacing: 1,
-    marginTop: 4,
-    marginBottom: 16,
+    color: COLORS.primary,
+    letterSpacing: 1.2,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  nombreProducto: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: COLORS.text,
+    lineHeight: 30,
+    marginBottom: 18,
   },
   filaPuntuaciones: {
     flexDirection: 'row',
-    gap: 16,
+    gap: 20,
     marginBottom: 20,
   },
+
+  // Macro pills
   filaMacros: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: COLORS.background,
-    borderRadius: 12,
-    paddingVertical: 16,
+    gap: 10,
     marginBottom: 20,
+    flexWrap: 'wrap',
   },
-  macro: {
+  pillMacro: {
+    backgroundColor: '#EAF4EA',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     alignItems: 'center',
-    gap: 4,
-  },
-  valorMacro: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: COLORS.text,
   },
   etiquetaMacro: {
-    fontSize: 11,
-    color: COLORS.textSecondary,
+    fontSize: 9,
+    fontWeight: '700',
+    color: COLORS.primary,
+    letterSpacing: 0.5,
   },
+  valorMacro: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginTop: 2,
+  },
+
   divisor: {
     height: 1,
     backgroundColor: COLORS.border,
@@ -327,12 +367,11 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   tituloBloque: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: COLORS.text,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
     marginBottom: 10,
-    textTransform: 'uppercase',
   },
   textoBloque: {
     fontSize: 14,
@@ -340,22 +379,21 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   cajaAlergenos: {
-    backgroundColor: '#FFF4E5',
-    borderLeftWidth: 3,
-    borderLeftColor: '#E77825',
-    borderRadius: 6,
+    backgroundColor: '#FEF0EE',
+    borderRadius: 8,
     padding: 14,
     marginBottom: 24,
   },
   tituloAlergenos: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '700',
-    color: '#C0531A',
+    color: '#CC3333',
+    letterSpacing: 0.5,
     marginBottom: 4,
   },
   textoAlergenos: {
     fontSize: 14,
-    color: '#7A4010',
+    color: '#7A2020',
     lineHeight: 20,
   },
   tablaNutricional: {
